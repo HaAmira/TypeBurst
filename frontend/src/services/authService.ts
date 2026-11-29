@@ -1,4 +1,5 @@
 import { apiRequest, setSession, type StoredSession } from "./api";
+import { clearCache, getCached, setCached } from "./cache";
 
 export interface AuthUser {
   id: string;
@@ -47,6 +48,7 @@ export async function logout() {
     await apiRequest<null>("/auth/logout", { method: "POST" });
   } finally {
     setSession(null);
+    clearCache();
   }
 }
 
@@ -54,8 +56,14 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   return apiRequest<AuthUser | null>("/auth/me");
 }
 
+export function getCachedProfileSummary(): ProfileSummary | undefined {
+  return getCached<ProfileSummary>("profile");
+}
+
 export async function fetchProfileSummary(): Promise<ProfileSummary | null> {
-  return apiRequest<ProfileSummary | null>("/profile");
+  const data = await apiRequest<ProfileSummary | null>("/profile");
+  if (data) setCached("profile", data);
+  return data;
 }
 
 export async function fetchGoogleAuthUrl(): Promise<string> {

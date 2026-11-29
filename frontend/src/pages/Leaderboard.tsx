@@ -1,25 +1,36 @@
 import { useEffect, useState } from "react";
 
-import { fetchLeaderboard, type LeaderboardEntry } from "@/services/leaderboardService";
+import {
+  fetchLeaderboard,
+  getCachedLeaderboard,
+  type LeaderboardEntry,
+} from "@/services/leaderboardService";
 
 type Scope = "global" | "weekly";
 
 export default function Leaderboard() {
   const [scope, setScope] = useState<Scope>("global");
-  const [rows, setRows] = useState<LeaderboardEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initial = getCachedLeaderboard(scope);
+  const [rows, setRows] = useState<LeaderboardEntry[]>(initial ?? []);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    const cached = getCachedLeaderboard(scope);
+    if (cached) {
+      setRows(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     fetchLeaderboard(scope)
       .then((data) => {
         if (!cancelled) setRows(data);
       })
       .catch((err: Error) => {
-        if (!cancelled) setError(err.message);
+        if (!cancelled && !cached) setError(err.message);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import { clearCache, getCached, setCached } from "./cache";
 import type { GameResult } from "@/lib/game/types";
 
 export interface GameRow {
@@ -28,13 +29,22 @@ export interface Statistics {
 }
 
 export async function saveGameResult(result: GameResult): Promise<GameRow> {
-  return apiRequest<GameRow>("/games", { method: "POST", body: result });
+  const row = await apiRequest<GameRow>("/games", { method: "POST", body: result });
+  clearCache("statistics");
+  clearCache("profile");
+  clearCache("leaderboard:");
+  return row;
 }
 
 export async function fetchGameHistory(limit = 25): Promise<GameRow[]> {
   return apiRequest<GameRow[]>(`/games?limit=${limit}`);
 }
 
+export function getCachedStatistics(): Statistics | undefined {
+  return getCached<Statistics>("statistics");
+}
+
 export async function fetchStatistics(): Promise<Statistics> {
-  return apiRequest<Statistics>("/statistics");
+  const data = await apiRequest<Statistics>("/statistics");
+  return setCached("statistics", data);
 }

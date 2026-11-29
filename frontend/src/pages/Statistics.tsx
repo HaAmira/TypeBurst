@@ -2,28 +2,41 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
-import { fetchStatistics, type Statistics as Stats } from "@/services/gameService";
+import { getSession } from "@/services/api";
+import {
+  fetchStatistics,
+  getCachedStatistics,
+  type Statistics as Stats,
+} from "@/services/gameService";
 
 export default function Statistics() {
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cached = getCachedStatistics();
+  const [stats, setStats] = useState<Stats | null>(cached ?? null);
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!isAuthenticated) {
-      setLoading(false);
+    const hasToken = Boolean(getSession()?.access_token);
+    if (!hasToken && !isAuthenticated) {
+      if (!authLoading) setLoading(false);
       return;
     }
     let cancelled = false;
     fetchStatistics()
-      .then((data) => !cancelled && setStats(data))
-      .catch((err: Error) => !cancelled && setError(err.message))
-      .finally(() => !cancelled && setLoading(false));
+      .then((data) => {
+        if (!cancelled) setStats(data);
+      })
+      .catch((err: Error) => {
+        if (!cancelled && !cached) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isAuthenticated]);
 
   if (!authLoading && !isAuthenticated) {

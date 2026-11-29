@@ -3,29 +3,42 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { fetchProfileSummary, type ProfileSummary } from "@/services/authService";
+import { getSession } from "@/services/api";
+import {
+  fetchProfileSummary,
+  getCachedProfileSummary,
+  type ProfileSummary,
+} from "@/services/authService";
 
 export default function Profile() {
   const { isAuthenticated, loading: authLoading, logout } = useAuth();
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  const cached = getCachedProfileSummary();
+  const [profile, setProfile] = useState<ProfileSummary | null>(cached ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!isAuthenticated) {
-      setLoading(false);
+    const hasToken = Boolean(getSession()?.access_token);
+    if (!hasToken && !isAuthenticated) {
+      if (!authLoading) setLoading(false);
       return;
     }
     let cancelled = false;
     fetchProfileSummary()
-      .then((data) => !cancelled && setProfile(data))
-      .catch((err: Error) => !cancelled && setError(err.message))
-      .finally(() => !cancelled && setLoading(false));
+      .then((data) => {
+        if (!cancelled) setProfile(data);
+      })
+      .catch((err: Error) => {
+        if (!cancelled && !cached) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isAuthenticated]);
 
   if (!authLoading && !isAuthenticated) {
