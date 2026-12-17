@@ -24,7 +24,7 @@ export async function insertGame(db: SupabaseClient, userId: string, input: Game
       user_id: userId,
       game_mode: input.mode,
       difficulty: input.difficulty,
-      duration: Math.round(input.playedSeconds || input.duration),
+      duration: Math.round(input.playedSeconds ?? input.duration),
       score: input.score,
       wpm: input.wpm,
       accuracy: input.accuracy,
@@ -118,43 +118,54 @@ export async function leaderboard(scope: "global" | "weekly", limit: number) {
     return cached.entries;
   }
 
-  const fetchLimit = Math.min(limit * 5, 500);
-  let query = publicClient
-    .from("games")
-    .select("id, user_id, score, wpm, accuracy, created_at, profiles(username)")
-    .order("score", { ascending: false })
-    .limit(fetchLimit);
-
-  if (scope === "weekly") {
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    query = query.gte("created_at", since);
-  }
-
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
+  const pageSize = Math.min(Math.max(limit * 5, 100), 250);
+  const maxPages = 4;
+  const since =
+    scope === "weekly" ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString() : null;
 
   const seenUsers = new Set<string>();
   const entries: LeaderboardEntry[] = [];
 
-  for (const row of (data ?? []) as Record<string, unknown>[]) {
-    const userId = row.user_id as string | undefined;
-    if (userId) {
-      if (seenUsers.has(userId)) continue;
-      seenUsers.add(userId);
+  for (let page = 0; page < maxPages && entries.length < limit; page += 1) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    let query = publicClient
+      .from("games")
+      .select("id, user_id, score, wpm, accuracy, created_at, profiles(username)")
+      .order("score", { ascending: false })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (since) {
+      query = query.gte("created_at", since);
     }
 
-    const profile = row.profiles as { username?: string } | { username?: string }[] | null;
-    const username = Array.isArray(profile) ? profile[0]?.username : profile?.username;
-    entries.push({
-      id: row.id as string,
-      username: username ?? "Anonymous",
-      score: row.score as number,
-      wpm: row.wpm as number,
-      accuracy: row.accuracy as number,
-      created_at: row.created_at as string,
-    });
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
 
-    if (entries.length >= limit) break;
+    const rows = (data ?? []) as Record<string, unknown>[];
+    for (const row of rows) {
+      const userId = row.user_id as string | undefined;
+      if (userId) {
+        if (seenUsers.has(userId)) continue;
+        seenUsers.add(userId);
+      }
+
+      const profile = row.profiles as { username?: string } | { username?: string }[] | null;
+      const username = Array.isArray(profile) ? profile[0]?.username : profile?.username;
+      entries.push({
+        id: row.id as string,
+        username: username ?? "Anonymous",
+        score: row.score as number,
+        wpm: row.wpm as number,
+        accuracy: row.accuracy as number,
+        created_at: row.created_at as string,
+      });
+
+      if (entries.length >= limit) break;
+    }
+
+    if (rows.length < pageSize) break;
   }
 
   leaderboardCache.set(cacheKey, { expiresAt: Date.now() + LEADERBOARD_TTL_MS, entries });

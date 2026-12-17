@@ -16,7 +16,7 @@ import type {
   GameSettings,
   GameStats,
 } from "./types";
-import { pickWord } from "./words";
+import { levelOffsetForDifficulty, pickWord } from "./words";
 
 export type EngineStatus = "idle" | "running" | "paused" | "over";
 
@@ -70,6 +70,7 @@ export class GameEngine {
   start() {
     this.balloons = [];
     this.stats = createInitialStats();
+    this.stats.level = levelForScore(0, this.settings.difficulty);
     this.typed = "";
     this.activeId = null;
     this.elapsedMs = 0;
@@ -161,7 +162,7 @@ export class GameEngine {
   /** Handles a single printable character. Returns true when it matched. */
   handleChar(rawChar: string): boolean {
     if (this.status !== "running") return false;
-    const char = rawChar.length === 1 ? rawChar : "";
+    const char = rawChar.length === 1 ? rawChar.toLowerCase() : "";
     if (!char || char === " ") return false;
 
     const next = this.typed + char;
@@ -254,8 +255,12 @@ export class GameEngine {
 
   spawnBalloon(startY = 0) {
     const level = this.stats.level;
+    const wordLevel = Math.min(
+      GAME_CONFIG.maxLevel,
+      level + levelOffsetForDifficulty(this.settings.difficulty),
+    );
     const used = new Set(this.balloons.filter((b) => b.status === "falling").map((b) => b.word));
-    const word = pickWord(level, used);
+    const word = pickWord(wordLevel, used);
     const speedBase = speedForLevel(level, this.settings.difficulty);
     const jitter = 1 + (Math.random() * 2 - 1) * GAME_CONFIG.speedJitter;
 
@@ -364,7 +369,7 @@ export class GameEngine {
     for (const balloon of [...this.balloons]) {
       if (balloon.status !== "falling") continue;
       balloon.y += balloon.speed * seconds;
-      if (balloon.y >= 90) {
+      if (balloon.y >= 84) {
         this.missBalloon(balloon);
       }
     }

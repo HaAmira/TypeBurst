@@ -8,7 +8,7 @@ import {
   pointsForWord,
   spawnIntervalForLevel,
 } from "./scoring";
-import { pickWord, TOTAL_WORD_COUNT } from "./words";
+import { pickWord, TOTAL_WORD_COUNT, WORDS } from "./words";
 import type { GameSettings } from "./types";
 
 const settings: GameSettings = { mode: "classic", difficulty: "medium", duration: 60 };
@@ -47,6 +47,11 @@ describe("words", () => {
   it("never repeats a word that is already on screen", () => {
     const used = new Set([pickWord(1, new Set())]);
     expect(used.has(pickWord(1, used))).toBe(false);
+  });
+
+  it("contains no duplicate words across categories", () => {
+    const all = Object.values(WORDS).flat();
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 
@@ -119,6 +124,23 @@ describe("GameEngine", () => {
     expect(engine.getStatus()).toBe("idle");
     expect(engine.getBalloons()).toHaveLength(0);
     expect(engine.getStats().score).toBe(0);
+    engine.dispose();
+  });
+
+  it("matches uppercase keystrokes (e.g. CapsLock) against lowercase words", () => {
+    const engine = new GameEngine(settings);
+    engine.start();
+    const target = engine.getBalloons()[0]!;
+    typeWord(engine, target.word.toUpperCase());
+
+    expect(engine.getStats().correctWords).toBe(1);
+    engine.dispose();
+  });
+
+  it("starts hard difficulty at the difficulty-adjusted level", () => {
+    const engine = new GameEngine({ mode: "classic", difficulty: "hard", duration: 60 });
+    engine.start();
+    expect(engine.getStats().level).toBe(2);
     engine.dispose();
   });
 });

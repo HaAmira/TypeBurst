@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
 import { setSession } from "@/services/api";
+import { clearCache } from "@/services/cache";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
@@ -43,14 +44,20 @@ export default function AuthCallback() {
             ? Math.floor(Date.now() / 1000) + rawExpiresIn
             : undefined;
 
+      clearCache();
       setSession({
         access_token: accessToken,
         refresh_token: refreshToken,
         expires_at: expiresAt,
       });
 
-      await refresh();
-      if (active) navigate("/profile", { replace: true });
+      const user = await refresh();
+      if (!active) return;
+      if (!user) {
+        setError("Unable to verify your Google session. Please try again.");
+        return;
+      }
+      navigate("/profile", { replace: true });
     }
 
     void completeOAuth();

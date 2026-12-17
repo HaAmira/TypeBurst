@@ -47,8 +47,14 @@ export function useGameEngine({
   const arenaRef = useRef<HTMLDivElement | null>(null);
   const nodesRef = useRef(new Map<string, HTMLElement>());
   const engineRef = useRef<GameEngine | null>(null);
+  const burstTimersRef = useRef<number[]>([]);
   /** True while a run is meant to be in progress (survives dev remounts). */
   const runningRef = useRef(false);
+
+  const clearBurstTimers = useCallback(() => {
+    for (const timer of burstTimersRef.current) window.clearTimeout(timer);
+    burstTimersRef.current = [];
+  }, []);
 
   const callbacksRef = useRef({ onGameOver, onBurstSound, onErrorSound });
   callbacksRef.current = { onGameOver, onBurstSound, onErrorSound };
@@ -89,9 +95,11 @@ export function useGameEngine({
           hue: event.balloon.hue,
         };
         setBursts((prev) => [...prev.slice(-5), fx]);
-        window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
+          burstTimersRef.current = burstTimersRef.current.filter((id) => id !== timer);
           setBursts((prev) => prev.filter((item) => item.id !== fx.id));
         }, 600);
+        burstTimersRef.current.push(timer);
       },
       onError: () => callbacksRef.current.onErrorSound?.(),
       onGameOver: (result) => {
@@ -102,10 +110,15 @@ export function useGameEngine({
 
     engineRef.current = engine;
     engine.setSpeedMultiplier(speedMultiplier);
+    if (!runningRef.current) {
+      setSecondsLeft(settings.duration);
+      setElapsed(0);
+    }
     // A remount (React StrictMode in development) recreates the engine mid-run;
     // restart it so the arena never freezes with stale balloons on screen.
     if (runningRef.current) engine.start();
     return () => {
+      clearBurstTimers();
       engine.dispose();
       engineRef.current = null;
       nodesRef.current.clear();
@@ -119,15 +132,24 @@ export function useGameEngine({
   }, [speedMultiplier]);
 
   const registerBalloonNode = useCallback((id: string, node: HTMLElement | null) => {
-    if (node) nodesRef.current.set(id, node);
-    else nodesRef.current.delete(id);
+    if (node) {
+      nodesRef.current.set(id, node);
+      const balloon = engineRef.current?.getBalloons().find((b) => b.id === id);
+      const height = arenaRef.current?.clientHeight ?? 0;
+      if (balloon && height > 0) {
+        node.style.transform = `translate3d(0, ${(balloon.y / 100) * height}px, 0)`;
+      }
+    } else {
+      nodesRef.current.delete(id);
+    }
   }, []);
 
   const start = useCallback(() => {
+    clearBurstTimers();
     setBursts([]);
     runningRef.current = true;
     engineRef.current?.start();
-  }, []);
+  }, [clearBurstTimers]);
   const pause = useCallback(() => engineRef.current?.pause(), []);
   const resume = useCallback(() => engineRef.current?.resume(), []);
   const endGame = useCallback(() => {
@@ -136,9 +158,10 @@ export function useGameEngine({
   }, []);
   const reset = useCallback(() => {
     runningRef.current = false;
+    clearBurstTimers();
     setBursts([]);
     engineRef.current?.reset();
-  }, []);
+  }, [clearBurstTimers]);
 
 
   const handleChar = useCallback((char: string) => engineRef.current?.handleChar(char), []);

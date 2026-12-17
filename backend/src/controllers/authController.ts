@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { publicClient } from "../config/database.js";
 import { env } from "../config/env.js";
+import { invalidateAuthCache } from "../middleware/auth.js";
 import {
   googleAuthUrl,
   loginUser,
@@ -76,13 +77,20 @@ export async function refresh(req: Request, res: Response) {
   }
 }
 
-export async function googleAuth(_req: Request, res: Response) {
-  const redirectTo = `${env.clientUrl.replace(/\/$/, "")}/auth/callback`;
+export async function googleAuth(req: Request, res: Response) {
+  const requestOrigin = typeof req.headers.origin === "string"
+    ? req.headers.origin.replace(/\/+$/, "")
+    : "";
+  const origin = env.clientOrigins.includes(requestOrigin) ? requestOrigin : env.clientUrl;
+  const redirectTo = `${origin}/auth/callback`;
   const data = await googleAuthUrl(redirectTo);
   res.json({ success: true, data });
 }
 
-export async function logout(_req: Request, res: Response) {
+export async function logout(req: Request, res: Response) {
+  const header = req.headers.authorization ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  if (token) invalidateAuthCache(token);
   res.json({ success: true, data: null });
 }
 

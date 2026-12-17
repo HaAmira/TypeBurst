@@ -17,7 +17,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<AuthUser | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -26,17 +26,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<AuthUser | null> => {
     if (!getSession()?.access_token) {
       setUser(null);
       setLoading(false);
-      return;
+      return null;
     }
     try {
-      setUser(await fetchCurrentUser());
+      const current = await fetchCurrentUser();
+      setUser(current);
+      return current;
     } catch {
       setSession(null);
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }

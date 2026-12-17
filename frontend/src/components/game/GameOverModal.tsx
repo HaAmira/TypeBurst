@@ -27,7 +27,7 @@ export function GameOverModal({ result, saveState, onPlayAgain, onChangeMode }: 
       role="dialog"
       aria-modal="true"
       aria-labelledby="game-over-title"
-      className="absolute inset-0 z-20 flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm"
+      className="flex min-h-full items-center justify-center bg-background/85 p-4 backdrop-blur-sm"
     >
       <div className="glass-panel w-full max-w-lg space-y-5 rounded-3xl p-6">
         <div className="text-center">

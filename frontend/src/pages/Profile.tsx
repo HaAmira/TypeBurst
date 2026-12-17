@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
@@ -17,17 +17,23 @@ export default function Profile() {
   const [profile, setProfile] = useState<ProfileSummary | null>(cached ?? null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!cached);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     const hasToken = Boolean(getSession()?.access_token);
     if (!hasToken && !isAuthenticated) {
+      loadedRef.current = false;
       if (!authLoading) setLoading(false);
       return;
     }
+    if (loadedRef.current) return;
     let cancelled = false;
     fetchProfileSummary()
       .then((data) => {
-        if (!cancelled) setProfile(data);
+        if (!cancelled) {
+          loadedRef.current = true;
+          setProfile(data);
+        }
       })
       .catch((err: Error) => {
         if (!cancelled && !cached) setError(err.message);

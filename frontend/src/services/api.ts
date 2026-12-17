@@ -106,11 +106,14 @@ export async function apiRequest<T>(
     throw new Error("Cannot reach the TypeBurst API. Is the backend running?");
   }
 
-  if (response.status === 401 && auth && !retried && getSession()?.refresh_token) {
-    const refreshed = await refreshSession();
-    if (refreshed?.access_token) {
-      return apiRequest<T>(path, options, true);
+  if (response.status === 401 && auth) {
+    if (!retried && getSession()?.refresh_token) {
+      const refreshed = await refreshSession();
+      if (refreshed?.access_token) {
+        return apiRequest<T>(path, options, true);
+      }
     }
+    setSession(null);
   }
 
   let payload: ApiEnvelope<T> | null = null;

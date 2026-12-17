@@ -15,6 +15,9 @@ export async function registerUser(email: string, password: string, username: st
     options: { data: { username } },
   });
   if (error) throw new Error(error.message);
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new Error("An account with this email already exists.");
+  }
 
   const userId = data.user?.id ?? "";
   const resolvedUsername = data.session
@@ -73,8 +76,15 @@ export async function googleAuthUrl(redirectTo: string) {
 export async function loginUser(email: string, password: string) {
   const { data, error } = await publicClient.auth.signInWithPassword({ email, password });
   if (error) throw new Error(error.message);
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new Error("An account with this email already exists.");
+  }
 
-  const username = await usernameFor(publicClient, data.user.id, data.user.email ?? "");
+  const username = await usernameFor(
+    clientForToken(data.session.access_token),
+    data.user.id,
+    data.user.email ?? "",
+  );
 
   return {
     user: { id: data.user.id, email: data.user.email ?? email, username },

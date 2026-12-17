@@ -77,7 +77,11 @@ export default function Auth() {
           <button
             key={value}
             type="button"
-            onClick={() => setTab(value)}
+            onClick={() => {
+              setTab(value);
+              setError(null);
+              setNotice(null);
+            }}
             aria-pressed={tab === value}
             className={`rounded-lg px-3 py-2 text-sm transition-colors ${
               tab === value ? "bg-primary text-primary-foreground" : "text-muted-foreground"
@@ -124,6 +128,7 @@ export default function Auth() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             minLength={6}
+            maxLength={72}
             required
             autoComplete={tab === "login" ? "current-password" : "new-password"}
           />

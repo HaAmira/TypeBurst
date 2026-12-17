@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -15,17 +15,23 @@ export default function Statistics() {
   const [stats, setStats] = useState<Stats | null>(cached ?? null);
   const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState<string | null>(null);
+  const loadedRef = useRef(false);
 
   useEffect(() => {
     const hasToken = Boolean(getSession()?.access_token);
     if (!hasToken && !isAuthenticated) {
+      loadedRef.current = false;
       if (!authLoading) setLoading(false);
       return;
     }
+    if (loadedRef.current) return;
     let cancelled = false;
     fetchStatistics()
       .then((data) => {
-        if (!cancelled) setStats(data);
+        if (!cancelled) {
+          loadedRef.current = true;
+          setStats(data);
+        }
       })
       .catch((err: Error) => {
         if (!cancelled && !cached) setError(err.message);

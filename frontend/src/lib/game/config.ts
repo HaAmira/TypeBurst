@@ -16,9 +16,9 @@ export const GAME_CONFIG = {
   maxLevel: 4,
   /** Random speed jitter so balloons never fall in lockstep */
   speedJitter: 0.28,
-  /** Horizontal safety margins (percent) */
-  minX: 6,
-  maxX: 84,
+  /** Horizontal safety margins (percent, centered on balloon x) */
+  minX: 12,
+  maxX: 88,
   /** Minimum horizontal gap between simultaneously visible balloons (percent) */
   minGapX: 14,
   pointsPerWord: 2,

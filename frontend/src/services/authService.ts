@@ -29,7 +29,10 @@ export async function register(email: string, password: string, username: string
     body: { email, password, username },
     auth: false,
   });
-  if (payload.session) setSession(payload.session);
+  if (payload.session) {
+    clearCache();
+    setSession(payload.session);
+  }
   return payload;
 }
 
@@ -39,6 +42,7 @@ export async function login(email: string, password: string): Promise<AuthUser> 
     body: { email, password },
     auth: false,
   });
+  clearCache();
   setSession(payload.session);
   return payload.user;
 }

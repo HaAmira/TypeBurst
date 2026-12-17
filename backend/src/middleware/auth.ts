@@ -11,6 +11,11 @@ interface CachedAuth {
 const AUTH_CACHE_TTL_MS = 60_000;
 const authCache = new Map<string, CachedAuth>();
 
+/** Removes a token from the in-memory auth cache (e.g. on logout). */
+export function invalidateAuthCache(token: string) {
+  authCache.delete(token);
+}
+
 function tokenExpiryMs(token: string): number {
   try {
     const payload = token.split(".")[1];

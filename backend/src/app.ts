@@ -14,7 +14,12 @@ import leaderboardRoutes from "./routes/leaderboardRoutes.js";
 export function createApp() {
   const app = express();
 
-  app.use(cors({ origin: env.clientUrl, credentials: true }));
+  app.use(
+    cors({
+      origin: env.clientOrigins.length === 1 ? env.clientOrigins[0] : env.clientOrigins,
+      credentials: true,
+    }),
+  );
   app.use(express.json({ limit: "100kb" }));
   app.use(morgan("dev"));
 

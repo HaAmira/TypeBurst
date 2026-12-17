@@ -81,7 +81,13 @@ export default function Game() {
     onErrorSound: () => playSound("error", muted),
   });
 
+  const blurActiveButton = () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLButtonElement) active.blur();
+  };
+
   const startRun = useCallback(() => {
+    blurActiveButton();
     setResult(null);
     setSaveState("idle");
     playSound("start", muted);
@@ -144,11 +150,22 @@ export default function Game() {
           <span className="text-muted-foreground">{difficulty}</span>
         </h1>
         <div className="flex shrink-0 items-center gap-2">
-          {!configuring && <SpeedSelector value={speed} onChange={setSpeed} />}
+          {!configuring && (
+            <SpeedSelector
+              value={speed}
+              onChange={(next) => {
+                setSpeed(next);
+                blurActiveButton();
+              }}
+            />
+          )}
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setMuted((value) => !value)}
+            onClick={() => {
+              setMuted((value) => !value);
+              blurActiveButton();
+            }}
             aria-pressed={!muted}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
           >
@@ -160,7 +177,14 @@ export default function Game() {
             </Button>
           )}
           {paused && (
-            <Button variant="secondary" size="sm" onClick={engine.resume}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                blurActiveButton();
+                engine.resume();
+              }}
+            >
               <Play size={16} aria-hidden="true" /> Resume
             </Button>
           )}
@@ -205,9 +229,16 @@ export default function Game() {
             <input
               ref={mobileInputRef}
               type="text"
-              value=""
+              value={engine.typed}
               onChange={(event) => {
-                for (const char of event.target.value) handleChar(char);
+                const next = event.target.value;
+                if (next.length < engine.typed.length) {
+                  const diff = engine.typed.length - next.length;
+                  for (let i = 0; i < diff; i += 1) handleBackspace();
+                  return;
+                }
+                const added = next.startsWith(engine.typed) ? next.slice(engine.typed.length) : next;
+                for (const char of added) handleChar(char);
               }}
               aria-label="Type balloon words"
               autoCapitalize="none"

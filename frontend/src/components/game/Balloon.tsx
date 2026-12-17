@@ -34,28 +34,30 @@ function BalloonComponent({ balloon, isActive, typed, register }: Props) {
       style={{ left: `${balloon.x}%` }}
       aria-hidden="true"
     >
-      <div className={cn("flex flex-col items-center animate-sway", !isActive && "opacity-80")}>
-        <div
-          className={cn(
-            "relative h-12 w-10 rounded-[50%_50%_45%_45%] bg-gradient-to-b shadow-lg sm:h-14 sm:w-12",
-            gradient,
-            isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background",
-          )}
-        >
-          <span className="absolute left-2 top-2 h-3 w-2 rounded-full bg-white/50 blur-[1px]" />
-          <span className="absolute -bottom-3 left-1/2 h-3 w-px -translate-x-1/2 bg-white/40" />
+      <div className="-translate-x-1/2">
+        <div className={cn("flex flex-col items-center animate-sway", !isActive && "opacity-80")}>
+          <div
+            className={cn(
+              "relative h-12 w-10 rounded-[50%_50%_45%_45%] bg-gradient-to-b shadow-lg sm:h-14 sm:w-12",
+              gradient,
+              isActive && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+            )}
+          >
+            <span className="absolute left-2 top-2 h-3 w-2 rounded-full bg-white/50 blur-[1px]" />
+            <span className="absolute -bottom-3 left-1/2 h-3 w-px -translate-x-1/2 bg-white/40" />
+          </div>
+          <span
+            className={cn(
+              "mt-3 whitespace-nowrap rounded-full px-2.5 py-1 font-mono text-xs font-semibold tracking-wide backdrop-blur-sm sm:text-sm",
+              isActive
+                ? "bg-primary/15 text-foreground shadow-[var(--shadow-neon)]"
+                : "bg-background/60 text-muted-foreground",
+            )}
+          >
+            <span className="text-primary">{balloon.word.slice(0, matched)}</span>
+            <span>{balloon.word.slice(matched)}</span>
+          </span>
         </div>
-        <span
-          className={cn(
-            "mt-3 rounded-full px-2.5 py-1 font-mono text-xs font-semibold tracking-wide backdrop-blur-sm sm:text-sm",
-            isActive
-              ? "bg-primary/15 text-foreground shadow-[var(--shadow-neon)]"
-              : "bg-background/60 text-muted-foreground",
-          )}
-        >
-          <span className="text-primary">{balloon.word.slice(0, matched)}</span>
-          <span>{balloon.word.slice(matched)}</span>
-        </span>
       </div>
     </div>
   );
